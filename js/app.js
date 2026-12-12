@@ -43,7 +43,7 @@
 
     return {
       theme: "midnight",
-      ownerName: "Your Name",
+      ownerName: "Avadhut",
       durations: { focus: 25, short: 5, long: 15 },
       dailyGoal: 4,
       muted: false,
@@ -138,6 +138,10 @@
       stats: { ...base.stats, ...(parsed.stats || {}) },
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
     };
+
+    if (!merged.ownerName || merged.ownerName === "Your Name") {
+      merged.ownerName = "Avadhut";
+    }
 
     // Roll over daily counters if a new calendar day started
     const today = getTodayKey();
@@ -246,7 +250,7 @@
   }
 
   function applyOwnerName() {
-    el.ownerName.textContent = state.ownerName || "Your Name";
+    el.ownerName.textContent = state.ownerName || "Avadhut";
     el.ownerInput.value = state.ownerName || "";
   }
 
@@ -642,7 +646,7 @@
     el.ownerForm.addEventListener("submit", (e) => {
       e.preventDefault();
       const val = el.ownerInput.value.trim();
-      state.ownerName = val || "Your Name";
+      state.ownerName = val || "Avadhut";
       applyOwnerName();
       saveState();
       showToast("Footer name updated");
