@@ -28,14 +28,7 @@
 
   <link rel="stylesheet" href="css/styles.css" />
 </head>
-<body class="font-sans antialiased selection:bg-indigo-500/30">
-  <!-- Ambient Background Glow Orbs -->
-  <div class="ambient-bg" aria-hidden="true">
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
-  </div>
-
+<body class="font-sans antialiased">
   <!-- App Shell -->
   <div class="app-shell">
     <!-- Top Navigation -->
@@ -91,7 +84,7 @@
     <!-- Main Workspace Grid -->
     <main class="workspace-grid">
       <!-- LEFT COLUMN: Timer & Daily Stats -->
-      <section class="glass-card timer-card" aria-label="Pomodoro Timer">
+      <section class="panel timer-card" aria-label="Pomodoro Timer">
         <!-- Mode Switcher -->
         <div class="mode-tabs" role="tablist" aria-label="Timer Modes">
           <button type="button" class="mode-tab is-active" data-mode="focus" role="tab" aria-selected="true">Focus</button>
@@ -201,7 +194,7 @@
       <!-- RIGHT COLUMN: Ambient Sound Mixer & Task Queue -->
       <div class="side-column">
         <!-- Ambient Sound Mixer Card -->
-        <section class="glass-card mixer-card" aria-label="Ambient Sound Mixer">
+        <section class="panel panel-quiet mixer-card" aria-label="Ambient Sound Mixer">
           <div class="card-header">
             <div>
               <h2 class="card-title">Ambient Soundscape</h2>
@@ -221,7 +214,7 @@
         </section>
 
         <!-- Session Tasks Card -->
-        <section class="glass-card tasks-card" aria-label="Session Tasks">
+        <section class="panel panel-quiet tasks-card" aria-label="Session Tasks">
           <div class="card-header tasks-header">
             <div>
               <h2 class="card-title">Session Tasks</h2>
@@ -267,7 +260,7 @@
 
   <!-- How It Works / Architecture Modal -->
   <div id="aboutModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle">
-    <div class="modal-card glass-card">
+    <div class="modal-card panel">
       <div class="modal-head">
         <div>
           <span class="modal-tag">Architecture Overview</span>

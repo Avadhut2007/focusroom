@@ -18,6 +18,15 @@
     clear: {},
   };
 
+  const SOUND_ICONS = {
+    rain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 14.5a4 4 0 01-.4-7.98A5.5 5.5 0 0116.9 7.5a3.5 3.5 0 01.6 6.95"/><path d="M9 18v2M13 17v3M16.5 18v2"/></svg>',
+    brown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9c2.5-2 5.5-2 8 0s5.5 2 8 0"/><path d="M3 15c2.5-2 5.5-2 8 0s5.5 2 8 0"/></svg>',
+    fire: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.5 3.2 3.5 5 3.5 8.5a3.5 3.5 0 11-7 0c0-1.6.7-3 1.7-4.2.2 1.3 1 2.2 1.8 2.2.8 0 1.4-.9 1.4-2.2 0-1.5-.6-3-1.4-4.3z"/><path d="M7.5 12.5a4.5 4.5 0 109 0"/></svg>',
+    lofi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17V6l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>',
+    cafe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h12v5a5 5 0 01-5 5H9a5 5 0 01-5-5V9z"/><path d="M16 10h2a2.5 2.5 0 010 5h-2"/><path d="M8 5v1.5M12 4.5v2"/></svg>',
+    wind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h11a2 2 0 10-2-2"/><path d="M3 13h15a2 2 0 110 4h-1"/><path d="M3 17h7"/></svg>',
+  };
+
   function getTodayKey() {
     const d = new Date();
     const y = d.getFullYear();
@@ -436,14 +445,14 @@
       toggleBtn.className = "sound-toggle";
       toggleBtn.setAttribute("aria-pressed", String(chState.active));
 
-      const emoji = document.createElement("span");
-      emoji.className = "sound-emoji";
-      emoji.textContent = channel.emoji;
+      const icon = document.createElement("span");
+      icon.className = "sound-icon";
+      icon.innerHTML = SOUND_ICONS[channel.id] || SOUND_ICONS.brown;
 
       const name = document.createElement("span");
       name.textContent = channel.name;
 
-      toggleBtn.append(emoji, name);
+      toggleBtn.append(icon, name);
 
       const pctLabel = document.createElement("span");
       pctLabel.className = "sound-pct";
