@@ -1,7 +1,7 @@
+
 /**
  * FocusRoom Application Controller
- * Handles Pomodoro timer (drift-free Date.now() math), SVG progress ring,
- * ambient sound mixer state, session tasks, streaks, themes, and JS/Python sync.
+ * Pomodoro timer, ambient sound mixer, presets, tasks and persistence.
  */
 
 (() => {
@@ -11,43 +11,50 @@
   const RING_RADIUS = 114;
   const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
+  // Ten ready-made sound combinations.
   const PRESETS = {
     rainy: { rain: 0.55, lofi: 0.28 },
-    cozy: { fire: 0.5, rain: 0.35, wind: 0.2 },
+    cozy: { fire: 0.50, rain: 0.35, wind: 0.20 },
     deep: { brown: 0.65 },
+    ocean: { ocean: 0.45, stream: 0.30, brown: 0.20 },
+    forest: { birds: 0.35, stream: 0.40, wind: 0.20 },
+    journey: { train: 0.35, rain: 0.25, brown: 0.25 },
+    coding: { cafe: 0.35, typing: 0.30, brown: 0.20 },
+    storm: { thunder: 0.40, rain: 0.50, brown: 0.20 },
+    creative: { lofi: 0.40, ocean: 0.25, birds: 0.15 },
     clear: {},
   };
 
   const SOUND_ICONS = {
-    rain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 14.5a4 4 0 01-.4-7.98A5.5 5.5 0 0116.9 7.5a3.5 3.5 0 01.6 6.95"/><path d="M9 18v2M13 17v3M16.5 18v2"/></svg>',
-    brown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9c2.5-2 5.5-2 8 0s5.5 2 8 0"/><path d="M3 15c2.5-2 5.5-2 8 0s5.5 2 8 0"/></svg>',
-    fire: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.5 3.2 3.5 5 3.5 8.5a3.5 3.5 0 11-7 0c0-1.6.7-3 1.7-4.2.2 1.3 1 2.2 1.8 2.2.8 0 1.4-.9 1.4-2.2 0-1.5-.6-3-1.4-4.3z"/><path d="M7.5 12.5a4.5 4.5 0 109 0"/></svg>',
-    lofi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17V6l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>',
-    cafe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h12v5a5 5 0 01-5 5H9a5 5 0 01-5-5V9z"/><path d="M16 10h2a2.5 2.5 0 010 5h-2"/><path d="M8 5v1.5M12 4.5v2"/></svg>',
-    wind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h11a2 2 0 10-2-2"/><path d="M3 13h15a2 2 0 110 4h-1"/><path d="M3 17h7"/></svg>',
+    rain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 14.5a4 4 0 01-.4-7.98A5.5 5.5 0 0116.9 7.5a3.5 3.5 0 01.6 6.95"/><path d="M9 18v2M13 17v3M16.5 18v2"/></svg>',
+    brown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 9c2.5-2 5.5-2 8 0s5.5 2 8 0M3 15c2.5-2 5.5-2 8 0s5.5 2 8 0"/></svg>',
+    fire: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M12 3c.5 3.2 3.5 5 3.5 8.5a3.5 3.5 0 11-7 0c0-1.6.7-3 1.7-4.2.2 1.3 1 2.2 1.8 2.2.8 0 1.4-.9 1.4-2.2 0-1.5-.6-3-1.4-4.3z"/></svg>',
+    lofi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M9 17V6l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>',
+    cafe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 9h12v5a5 5 0 01-5 5H9a5 5 0 01-5-5V9zM16 10h2a2.5 2.5 0 010 5h-2M8 5v1.5M12 4.5v2"/></svg>',
+    wind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 9h11a2 2 0 10-2-2M3 13h15a2 2 0 110 4h-1M3 17h7"/></svg>',
+    ocean: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 8c2.2-2 4.3-2 6.5 0s4.3 2 6.5 0 4.3-2 6 0M3 14c2.2-2 4.3-2 6.5 0s4.3 2 6.5 0 4.3-2 6 0M3 19h18"/></svg>',
+    stream: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 7c4-3 6 3 10 0s6 0 8 1M3 12c4-3 6 3 10 0s6 0 8 1M3 17c4-3 6 3 10 0s6 0 8 1"/></svg>',
+    birds: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 15c3-5 6-5 9-1 2-4 5-5 9-4-2 2-3 4-5 5-4 3-9 3-13 0zM14 8l2-3 2 3"/></svg>',
+    train: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M8 7h8M8 13h.01M16 13h.01M8 21l2-3m6 3-2-3M5 18h14"/></svg>',
+    typing: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10 10h.01M13 10h.01M16 10h.01M8 14h8"/></svg>',
+    thunder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 16a4 4 0 01-.3-8A6 6 0 0117 9a3.5 3.5 0 01.5 7M13 13l-3 5h3l-1 4 4-6h-3l1-3"/></svg>',
   };
 
   function getTodayKey() {
     const d = new Date();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
   function getYesterdayKey() {
     const d = new Date();
     d.setDate(d.getDate() - 1);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
   function defaultState() {
-    const soundState = {};
-    window.SOUND_CHANNELS.forEach((ch) => {
-      soundState[ch.id] = { active: false, volume: ch.defaultVol };
+    const sounds = {};
+    window.SOUND_CHANNELS.forEach(ch => {
+      sounds[ch.id] = { active: false, volume: ch.defaultVol };
     });
 
     return {
@@ -57,7 +64,7 @@
       muted: false,
       tasks: [],
       pinnedTaskId: null,
-      sounds: soundState,
+      sounds,
       stats: {
         date: getTodayKey(),
         todaySessions: 0,
@@ -68,22 +75,68 @@
     };
   }
 
-  // Application State
+  // Merge each sound separately so older saved settings gain the new sounds.
+  function mergeWithDefaults(parsed) {
+    const base = defaultState();
+    if (!parsed || typeof parsed !== "object") return base;
+
+    const sounds = {};
+    Object.entries(base.sounds).forEach(([id, defaults]) => {
+      sounds[id] = {
+        ...defaults,
+        ...((parsed.sounds && parsed.sounds[id]) || {}),
+      };
+    });
+
+    const merged = {
+      ...base,
+      ...parsed,
+      durations: { ...base.durations, ...(parsed.durations || {}) },
+      sounds,
+      stats: { ...base.stats, ...(parsed.stats || {}) },
+      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+    };
+
+    const today = getTodayKey();
+    if (merged.stats.date !== today) {
+      merged.stats.date = today;
+      merged.stats.todaySessions = 0;
+      merged.stats.todayMinutes = 0;
+
+      if (
+        merged.stats.lastSessionDate &&
+        merged.stats.lastSessionDate !== getYesterdayKey() &&
+        merged.stats.lastSessionDate !== today
+      ) {
+        merged.stats.streak = 0;
+      }
+    }
+
+    return merged;
+  }
+
+  function loadLocalState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? mergeWithDefaults(JSON.parse(raw)) : defaultState();
+    } catch (_) {
+      return defaultState();
+    }
+  }
+
   let state = loadLocalState();
   const audio = new window.AmbientAudioEngine();
 
-  // Ephemeral Timer State
   let currentMode = "focus";
   let isRunning = false;
-  let remainingMs = state.durations.focus * 60 * 1000;
-  let totalPhaseMs = state.durations.focus * 60 * 1000;
+  let remainingMs = state.durations.focus * 60000;
+  let totalPhaseMs = remainingMs;
   let endTimestamp = null;
   let timerInterval = null;
   let syncTimeout = null;
   let toastTimeout = null;
   let pythonConnected = false;
 
-  // DOM References
   const el = {
     html: document.documentElement,
     syncBadge: document.getElementById("syncBadge"),
@@ -128,61 +181,14 @@
     toast: document.getElementById("toast"),
   };
 
-  /* ------------------------------------------------------------------------
-     Persistence (localStorage + Optional Python Backend Sync)
-     ------------------------------------------------------------------------ */
-
-  function mergeWithDefaults(parsed) {
-    const base = defaultState();
-    if (!parsed || typeof parsed !== "object") return base;
-
-    const merged = {
-      ...base,
-      ...parsed,
-      durations: { ...base.durations, ...(parsed.durations || {}) },
-      sounds: { ...base.sounds, ...(parsed.sounds || {}) },
-      stats: { ...base.stats, ...(parsed.stats || {}) },
-      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
-    };
-
-    // Roll over daily counters if a new calendar day started
-    const today = getTodayKey();
-    if (merged.stats.date !== today) {
-      merged.stats.date = today;
-      merged.stats.todaySessions = 0;
-      merged.stats.todayMinutes = 0;
-      if (
-        merged.stats.lastSessionDate &&
-        merged.stats.lastSessionDate !== getYesterdayKey() &&
-        merged.stats.lastSessionDate !== today
-      ) {
-        merged.stats.streak = 0;
-      }
-    }
-
-    return merged;
-  }
-
-  function loadLocalState() {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return defaultState();
-      return mergeWithDefaults(JSON.parse(raw));
-    } catch (_) {
-      return defaultState();
-    }
-  }
-
   function saveState() {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (_) {
-      // Ignore quota errors in private browsing
-    }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_) {}
 
     if (pythonConnected) {
-      window.clearTimeout(syncTimeout);
-      syncTimeout = window.setTimeout(() => {
+      clearTimeout(syncTimeout);
+      syncTimeout = setTimeout(() => {
         fetch("/api/state", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -193,73 +199,57 @@
   }
 
   async function tryConnectPythonBackend() {
-    if (window.location.protocol === "file:") return;
+    if (location.protocol === "file:") return;
+
     try {
       const res = await fetch("/api/state", { cache: "no-store" });
       if (!res.ok) return;
 
       pythonConnected = true;
       el.syncBadge.textContent = "Python Sync";
-      el.syncBadge.title = "Connected to Python JSON storage (server.py)";
+      el.syncBadge.title = "Connected to Python JSON storage";
 
       const serverData = await res.json();
-      if (serverData && Object.keys(serverData).length > 0) {
+      if (serverData && Object.keys(serverData).length) {
         state = mergeWithDefaults(serverData);
         if (!isRunning) {
-          remainingMs = state.durations[currentMode] * 60 * 1000;
+          remainingMs = state.durations[currentMode] * 60000;
           totalPhaseMs = remainingMs;
         }
         renderAll();
       } else {
         saveState();
       }
-    } catch (_) {
-      // Static mode — silently stay on localStorage
-    }
+    } catch (_) {}
   }
-
-  /* ------------------------------------------------------------------------
-     Toast & Clock Helpers
-     ------------------------------------------------------------------------ */
 
   function showToast(message) {
     el.toast.textContent = message;
     el.toast.classList.add("is-visible");
-    window.clearTimeout(toastTimeout);
-    toastTimeout = window.setTimeout(() => {
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
       el.toast.classList.remove("is-visible");
     }, 2400);
   }
 
   function updateClock() {
-    const now = new Date();
-    el.liveClock.textContent = now.toLocaleTimeString([], {
+    el.liveClock.textContent = new Date().toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
     });
   }
 
-  /* ------------------------------------------------------------------------
-     Theme & Personalization
-     ------------------------------------------------------------------------ */
-
   function applyTheme(themeName) {
     state.theme = themeName;
     el.html.setAttribute("data-theme", themeName);
-    el.themeButtons.forEach((btn) => {
+    el.themeButtons.forEach(btn => {
       btn.classList.toggle("is-active", btn.dataset.themeBtn === themeName);
     });
   }
 
-  /* ------------------------------------------------------------------------
-     Pomodoro Timer Engine (Drift-Free)
-     ------------------------------------------------------------------------ */
-
   function formatMs(ms) {
-    const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
-    const mins = Math.floor(totalSeconds / 60);
-    const secs = totalSeconds % 60;
-    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    const seconds = Math.max(0, Math.ceil(ms / 1000));
+    return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   }
 
   function updateTimerDisplay() {
@@ -267,16 +257,19 @@
     el.timerDisplay.textContent = formatted;
 
     const modeLabel =
-      currentMode === "focus" ? "Focus" : currentMode === "short" ? "Short Break" : "Long Break";
-    document.title = isRunning ? `${formatted} • ${modeLabel} — FocusRoom` : "FocusRoom — Deep Work & Study Space";
+      currentMode === "focus" ? "Focus" :
+      currentMode === "short" ? "Short Break" : "Long Break";
 
-    // Update circular SVG ring
+    document.title = isRunning
+      ? `${formatted} • ${modeLabel} — FocusRoom`
+      : "FocusRoom — Deep Work & Study Space";
+
     const fraction = totalPhaseMs > 0 ? remainingMs / totalPhaseMs : 0;
     const offset = RING_CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, fraction)));
+
     el.ringProgress.style.strokeDasharray = `${RING_CIRCUMFERENCE}`;
     el.ringProgress.style.strokeDashoffset = `${offset}`;
 
-    // Status pill & button labels
     if (isRunning) {
       el.timerStatusLabel.textContent =
         currentMode === "focus" ? "Deep work in progress" : "Recharging mind";
@@ -287,24 +280,34 @@
       el.timerStatusLabel.textContent =
         remainingMs < totalPhaseMs ? "Paused" : `Ready • ${modeLabel}`;
       el.startPauseText.textContent =
-        remainingMs < totalPhaseMs ? "Resume" : currentMode === "focus" ? "Start Focus" : "Start Break";
+        remainingMs < totalPhaseMs ? "Resume" :
+        currentMode === "focus" ? "Start Focus" : "Start Break";
       el.playIcon.classList.remove("hidden");
       el.pauseIcon.classList.add("hidden");
     }
+  }
+
+  function pauseTimer() {
+    if (!isRunning) return;
+    remainingMs = Math.max(0, endTimestamp - Date.now());
+    isRunning = false;
+    clearInterval(timerInterval);
+    timerInterval = null;
+    updateTimerDisplay();
   }
 
   function switchMode(mode, autoReset = true) {
     pauseTimer();
     currentMode = mode;
 
-    el.modeTabs.forEach((tab) => {
+    el.modeTabs.forEach(tab => {
       const active = tab.dataset.mode === mode;
       tab.classList.toggle("is-active", active);
       tab.setAttribute("aria-selected", String(active));
     });
 
     if (autoReset) {
-      totalPhaseMs = state.durations[mode] * 60 * 1000;
+      totalPhaseMs = state.durations[mode] * 60000;
       remainingMs = totalPhaseMs;
     }
     updateTimerDisplay();
@@ -312,44 +315,34 @@
 
   function startTimer() {
     if (isRunning) return;
+
     if (remainingMs <= 0) {
-      remainingMs = state.durations[currentMode] * 60 * 1000;
+      remainingMs = state.durations[currentMode] * 60000;
       totalPhaseMs = remainingMs;
     }
 
     isRunning = true;
     endTimestamp = Date.now() + remainingMs;
 
-    timerInterval = window.setInterval(() => {
+    timerInterval = setInterval(() => {
       remainingMs = Math.max(0, endTimestamp - Date.now());
       updateTimerDisplay();
-
-      if (remainingMs <= 0) {
-        completeCurrentPhase();
-      }
+      if (remainingMs <= 0) completeCurrentPhase();
     }, 200);
 
     updateTimerDisplay();
   }
 
-  function pauseTimer() {
-    if (!isRunning) return;
-    remainingMs = Math.max(0, endTimestamp - Date.now());
-    isRunning = false;
-    window.clearInterval(timerInterval);
-    timerInterval = null;
-    updateTimerDisplay();
-  }
-
   function resetTimer() {
     pauseTimer();
-    totalPhaseMs = state.durations[currentMode] * 60 * 1000;
+    totalPhaseMs = state.durations[currentMode] * 60000;
     remainingMs = totalPhaseMs;
     updateTimerDisplay();
   }
 
   function recordCompletedFocusSession() {
     const today = getTodayKey();
+
     if (state.stats.date !== today) {
       state.stats.date = today;
       state.stats.todaySessions = 0;
@@ -360,11 +353,10 @@
     state.stats.todayMinutes += state.durations.focus;
 
     if (state.stats.lastSessionDate !== today) {
-      if (state.stats.lastSessionDate === getYesterdayKey()) {
-        state.stats.streak += 1;
-      } else {
-        state.stats.streak = 1;
-      }
+      state.stats.streak =
+        state.stats.lastSessionDate === getYesterdayKey()
+          ? state.stats.streak + 1
+          : 1;
       state.stats.lastSessionDate = today;
     }
 
@@ -374,51 +366,54 @@
 
   function completeCurrentPhase(skipped = false) {
     pauseTimer();
-
-    if (!skipped) {
-      audio.playCompletionChime();
-    }
+    if (!skipped) audio.playCompletionChime();
 
     if (currentMode === "focus") {
       if (!skipped) {
         recordCompletedFocusSession();
         showToast("Focus session complete! Take a breather.");
       }
+
       const nextBreak =
-        state.stats.todaySessions > 0 && state.stats.todaySessions % 4 === 0 ? "long" : "short";
+        state.stats.todaySessions > 0 && state.stats.todaySessions % 4 === 0
+          ? "long" : "short";
       switchMode(nextBreak, true);
     } else {
-      if (!skipped) {
-        showToast("Break finished! Ready for another round.");
-      }
+      if (!skipped) showToast("Break finished! Ready for another round.");
       switchMode("focus", true);
     }
   }
 
   function renderStats() {
     const sessions = state.stats.todaySessions || 0;
-    const mins = state.stats.todayMinutes || 0;
+    const minutes = state.stats.todayMinutes || 0;
     const streak = state.stats.streak || 0;
     const goal = state.dailyGoal || 4;
 
     el.todaySessionsStat.textContent = String(sessions);
-    el.todayMinutesStat.textContent = `${mins}m`;
+    el.todayMinutesStat.textContent = `${minutes}m`;
     el.streakStat.textContent = `${streak}d`;
     el.goalLabel.textContent = `${sessions} / ${goal} sessions`;
-
-    const pct = Math.min(100, Math.round((sessions / goal) * 100));
-    el.goalFill.style.width = `${pct}%`;
+    el.goalFill.style.width = `${Math.min(100, Math.round(sessions / goal * 100))}%`;
   }
 
-  /* ------------------------------------------------------------------------
-     Ambient Sound Mixer UI
-     ------------------------------------------------------------------------ */
-
+  // Sound mixer: unique IDs prevent duplicate tiles even if a channel is repeated.
   function renderSoundGrid() {
     el.soundGrid.innerHTML = "";
+    const renderedIds = new Set();
 
-    window.SOUND_CHANNELS.forEach((channel) => {
-      const chState = state.sounds[channel.id] || { active: false, volume: channel.defaultVol };
+    window.SOUND_CHANNELS.forEach(channel => {
+      if (renderedIds.has(channel.id)) return;
+      renderedIds.add(channel.id);
+
+      if (!state.sounds[channel.id]) {
+        state.sounds[channel.id] = {
+          active: false,
+          volume: channel.defaultVol,
+        };
+      }
+
+      const chState = state.sounds[channel.id];
       const pct = Math.round(chState.volume * 100);
 
       const tile = document.createElement("div");
@@ -439,7 +434,6 @@
 
       const name = document.createElement("span");
       name.textContent = channel.name;
-
       toggleBtn.append(icon, name);
 
       const pctLabel = document.createElement("span");
@@ -457,29 +451,26 @@
       slider.setAttribute("aria-label", `${channel.name} volume`);
 
       toggleBtn.addEventListener("click", () => {
-        const curr = state.sounds[channel.id];
-        curr.active = !curr.active;
-        if (curr.active && curr.volume <= 0) {
-          curr.volume = channel.defaultVol;
+        chState.active = !chState.active;
+        if (chState.active && chState.volume <= 0) {
+          chState.volume = channel.defaultVol;
         }
-        audio.setChannel(channel.id, curr.active, curr.volume);
+        audio.setChannel(channel.id, chState.active, chState.volume);
         saveState();
         renderSoundGrid();
       });
 
-      slider.addEventListener("input", (e) => {
-        const val = Number(e.target.value) / 100;
-        const curr = state.sounds[channel.id];
-        curr.volume = val;
-        curr.active = val > 0;
-        pctLabel.textContent = curr.active ? `${Math.round(val * 100)}%` : "Off";
-        tile.classList.toggle("is-active", curr.active);
-        audio.setChannel(channel.id, curr.active, curr.volume);
+      slider.addEventListener("input", event => {
+        const value = Number(event.target.value) / 100;
+        chState.volume = value;
+        chState.active = value > 0;
+        pctLabel.textContent = chState.active ? `${Math.round(value * 100)}%` : "Off";
+        tile.classList.toggle("is-active", chState.active);
+        toggleBtn.setAttribute("aria-pressed", String(chState.active));
+        audio.setChannel(channel.id, chState.active, value);
       });
 
-      slider.addEventListener("change", () => {
-        saveState();
-      });
+      slider.addEventListener("change", saveState);
 
       tile.append(top, slider);
       el.soundGrid.appendChild(tile);
@@ -488,15 +479,24 @@
 
   function applySoundPreset(presetKey) {
     const preset = PRESETS[presetKey] || {};
-    window.SOUND_CHANNELS.forEach((ch) => {
+
+    window.SOUND_CHANNELS.forEach(ch => {
+      if (!state.sounds[ch.id]) {
+        state.sounds[ch.id] = { active: false, volume: ch.defaultVol };
+      }
+
       if (Object.prototype.hasOwnProperty.call(preset, ch.id)) {
-        state.sounds[ch.id] = { active: true, volume: preset[ch.id] };
+        state.sounds[ch.id] = {
+          active: true,
+          volume: preset[ch.id],
+        };
         audio.setChannel(ch.id, true, preset[ch.id]);
       } else {
         state.sounds[ch.id].active = false;
         audio.setChannel(ch.id, false, state.sounds[ch.id].volume);
       }
     });
+
     saveState();
     renderSoundGrid();
     showToast(presetKey === "clear" ? "All ambient sounds muted" : "Sound mix updated");
@@ -509,54 +509,44 @@
     el.soundOffIcon.classList.toggle("hidden", !state.muted);
   }
 
-  /* ------------------------------------------------------------------------
-     Session Task Manager
-     ------------------------------------------------------------------------ */
-
   function renderActiveTaskCaption() {
-    const pinned = state.tasks.find((t) => t.id === state.pinnedTaskId && !t.done);
-    if (pinned) {
-      el.activeTaskCaption.textContent = `Focusing on: ${pinned.text}`;
-    } else {
-      el.activeTaskCaption.textContent = "Click a task to pin it here";
-    }
+    const pinned = state.tasks.find(t => t.id === state.pinnedTaskId && !t.done);
+    el.activeTaskCaption.textContent = pinned
+      ? `Focusing on: ${pinned.text}`
+      : "Click a task to pin it here";
   }
 
   function renderTasks() {
     el.taskList.innerHTML = "";
+
     const hasTasks = state.tasks.length > 0;
-    const doneCount = state.tasks.filter((t) => t.done).length;
+    const doneCount = state.tasks.filter(t => t.done).length;
     const openCount = state.tasks.length - doneCount;
-    const hasDone = doneCount > 0;
 
     el.taskEmptyState.classList.toggle("hidden", hasTasks);
-    el.clearDoneBtn.classList.toggle("hidden", !hasDone);
-    if (el.taskCountLabel) {
-      el.taskCountLabel.textContent =
-        hasDone ? `${openCount} open · ${doneCount} done` : `${openCount} open`;
-    }
+    el.clearDoneBtn.classList.toggle("hidden", doneCount === 0);
+    el.taskCountLabel.textContent =
+      doneCount ? `${openCount} open · ${doneCount} done` : `${openCount} open`;
 
-    state.tasks.forEach((task) => {
-      const isPinned = task.id === state.pinnedTaskId && !task.done;
+    state.tasks.forEach(task => {
+      const pinned = task.id === state.pinnedTaskId && !task.done;
       const li = document.createElement("li");
-      li.className = `task-item${task.done ? " is-done" : ""}${isPinned ? " is-pinned" : ""}`;
+      li.className = `task-item${task.done ? " is-done" : ""}${pinned ? " is-pinned" : ""}`;
 
       const checkBtn = document.createElement("button");
       checkBtn.type = "button";
       checkBtn.className = "task-check";
       checkBtn.setAttribute("aria-label", task.done ? "Mark task incomplete" : "Mark task complete");
+
       if (task.done) {
-        checkBtn.innerHTML =
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="w-3 h-3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+        checkBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
       }
+
       checkBtn.addEventListener("click", () => {
         task.done = !task.done;
-        if (task.done && state.pinnedTaskId === task.id) {
-          state.pinnedTaskId = null;
-        }
+        if (task.done && state.pinnedTaskId === task.id) state.pinnedTaskId = null;
         saveState();
         renderTasks();
-        renderActiveTaskCaption();
       });
 
       const titleBtn = document.createElement("button");
@@ -564,58 +554,51 @@
       titleBtn.className = "task-title-btn";
       titleBtn.textContent = task.text;
       titleBtn.title = "Click to pin/unpin on timer";
+
       titleBtn.addEventListener("click", () => {
         if (task.done) return;
         state.pinnedTaskId = state.pinnedTaskId === task.id ? null : task.id;
         saveState();
         renderTasks();
-        renderActiveTaskCaption();
       });
 
       li.append(checkBtn, titleBtn);
 
-      if (isPinned) {
-        const pinTag = document.createElement("span");
-        pinTag.className = "task-pin-tag";
-        pinTag.textContent = "Pinned";
-        li.appendChild(pinTag);
+      if (pinned) {
+        const tag = document.createElement("span");
+        tag.className = "task-pin-tag";
+        tag.textContent = "Pinned";
+        li.appendChild(tag);
       }
 
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "task-del-btn";
-      delBtn.setAttribute("aria-label", "Delete task");
-      delBtn.innerHTML =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
-      delBtn.addEventListener("click", () => {
-        state.tasks = state.tasks.filter((t) => t.id !== task.id);
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "task-del-btn";
+      deleteBtn.setAttribute("aria-label", "Delete task");
+      deleteBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+
+      deleteBtn.addEventListener("click", () => {
+        state.tasks = state.tasks.filter(t => t.id !== task.id);
         if (state.pinnedTaskId === task.id) state.pinnedTaskId = null;
         saveState();
         renderTasks();
-        renderActiveTaskCaption();
       });
 
-      li.appendChild(delBtn);
+      li.appendChild(deleteBtn);
       el.taskList.appendChild(li);
     });
 
     renderActiveTaskCaption();
   }
 
-  /* ------------------------------------------------------------------------
-     Event Bindings
-     ------------------------------------------------------------------------ */
-
   function bindEvents() {
-    // Theme selector
-    el.themeButtons.forEach((btn) => {
+    el.themeButtons.forEach(btn => {
       btn.addEventListener("click", () => {
         applyTheme(btn.dataset.themeBtn);
         saveState();
       });
     });
 
-    // Master mute
     el.muteAllBtn.addEventListener("click", () => {
       state.muted = !state.muted;
       updateMuteUI();
@@ -623,7 +606,6 @@
       showToast(state.muted ? "Sound muted" : "Sound unmuted");
     });
 
-    // Fullscreen Zen Mode
     el.zenBtn.addEventListener("click", () => {
       if (!document.fullscreenElement) {
         document.documentElement.requestFullscreen().catch(() => {
@@ -634,109 +616,96 @@
       }
     });
 
-    // About Modal
-    el.aboutBtn.addEventListener("click", () => {
-      el.aboutModal.classList.remove("hidden");
-    });
-    el.closeAboutBtn.addEventListener("click", () => {
-      el.aboutModal.classList.add("hidden");
-    });
-    el.aboutModal.addEventListener("click", (e) => {
-      if (e.target === el.aboutModal) el.aboutModal.classList.add("hidden");
+    el.aboutBtn.addEventListener("click", () => el.aboutModal.classList.remove("hidden"));
+    el.closeAboutBtn.addEventListener("click", () => el.aboutModal.classList.add("hidden"));
+    el.aboutModal.addEventListener("click", event => {
+      if (event.target === el.aboutModal) el.aboutModal.classList.add("hidden");
     });
 
-    // Mode tabs
-    el.modeTabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        switchMode(tab.dataset.mode, true);
-      });
+    el.modeTabs.forEach(tab => {
+      tab.addEventListener("click", () => switchMode(tab.dataset.mode, true));
     });
 
-    // Duration customizer
     el.toggleSettingsBtn.addEventListener("click", () => {
-      el.focusMinInput.value = String(state.durations.focus);
-      el.shortMinInput.value = String(state.durations.short);
-      el.longMinInput.value = String(state.durations.long);
+      el.focusMinInput.value = state.durations.focus;
+      el.shortMinInput.value = state.durations.short;
+      el.longMinInput.value = state.durations.long;
       el.durationPanel.classList.toggle("hidden");
     });
 
-    el.durationPanel.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const f = Math.max(1, Math.min(120, Number(el.focusMinInput.value) || 25));
-      const s = Math.max(1, Math.min(45, Number(el.shortMinInput.value) || 5));
-      const l = Math.max(1, Math.min(60, Number(el.longMinInput.value) || 15));
+    el.durationPanel.addEventListener("submit", event => {
+      event.preventDefault();
 
-      state.durations = { focus: f, short: s, long: l };
+      state.durations = {
+        focus: Math.max(1, Math.min(120, Number(el.focusMinInput.value) || 25)),
+        short: Math.max(1, Math.min(45, Number(el.shortMinInput.value) || 5)),
+        long: Math.max(1, Math.min(60, Number(el.longMinInput.value) || 15)),
+      };
+
       saveState();
       el.durationPanel.classList.add("hidden");
       resetTimer();
       showToast("Timer durations saved");
     });
 
-    // Timer controls
     el.startPauseBtn.addEventListener("click", () => {
       if (isRunning) pauseTimer();
       else startTimer();
     });
+
     el.resetTimerBtn.addEventListener("click", () => {
       resetTimer();
       showToast("Timer reset");
     });
-    el.skipTimerBtn.addEventListener("click", () => {
-      completeCurrentPhase(true);
+
+    el.skipTimerBtn.addEventListener("click", () => completeCurrentPhase(true));
+
+    el.presetChips.forEach(chip => {
+      chip.addEventListener("click", () => applySoundPreset(chip.dataset.preset));
     });
 
-    // Sound mix presets
-    el.presetChips.forEach((chip) => {
-      chip.addEventListener("click", () => {
-        applySoundPreset(chip.dataset.preset);
-      });
-    });
-
-    // Tasks
-    el.taskForm.addEventListener("submit", (e) => {
-      e.preventDefault();
+    el.taskForm.addEventListener("submit", event => {
+      event.preventDefault();
       const text = el.taskInput.value.trim();
       if (!text) return;
 
-      const newTask = {
+      const task = {
         id: `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         text,
         done: false,
       };
-      state.tasks.unshift(newTask);
-      if (!state.pinnedTaskId) {
-        state.pinnedTaskId = newTask.id;
-      }
+
+      state.tasks.unshift(task);
+      if (!state.pinnedTaskId) state.pinnedTaskId = task.id;
       el.taskInput.value = "";
       saveState();
       renderTasks();
     });
 
     el.clearDoneBtn.addEventListener("click", () => {
-      state.tasks = state.tasks.filter((t) => !t.done);
+      state.tasks = state.tasks.filter(task => !task.done);
       saveState();
       renderTasks();
       showToast("Cleared completed tasks");
     });
 
-    // Keyboard shortcuts (ignored when typing inside an input)
-    document.addEventListener("keydown", (e) => {
+    document.addEventListener("keydown", event => {
       const tag = document.activeElement ? document.activeElement.tagName : "";
       if (tag === "INPUT" || tag === "TEXTAREA") return;
 
-      if (e.key === "Escape" && !el.aboutModal.classList.contains("hidden")) {
+      if (event.key === "Escape" && !el.aboutModal.classList.contains("hidden")) {
         el.aboutModal.classList.add("hidden");
         return;
       }
-      if (e.code === "Space") {
-        e.preventDefault();
+
+      if (event.code === "Space") {
+        event.preventDefault();
         if (isRunning) pauseTimer();
         else startTimer();
-      } else if (e.key === "r" || e.key === "R") {
+      } else if (event.key.toLowerCase() === "r") {
         resetTimer();
         showToast("Timer reset");
-      } else if (e.key === "m" || e.key === "M") {
+      } else if (event.key.toLowerCase() === "m") {
         state.muted = !state.muted;
         updateMuteUI();
         saveState();
@@ -744,10 +713,6 @@
       }
     });
   }
-
-  /* ------------------------------------------------------------------------
-     Initial Boot
-     ------------------------------------------------------------------------ */
 
   function renderAll() {
     applyTheme(state.theme);
@@ -759,18 +724,15 @@
   }
 
   function init() {
-    // Note: browsers block Web Audio autoplay until user gesture, so saved
-    // sound toggles stay visually off on fresh page reload unless clicked.
-    window.SOUND_CHANNELS.forEach((ch) => {
-      if (state.sounds[ch.id]) {
-        state.sounds[ch.id].active = false;
-      }
+    // Ensure the browser does not autoplay saved sounds on page load.
+    window.SOUND_CHANNELS.forEach(ch => {
+      if (state.sounds[ch.id]) state.sounds[ch.id].active = false;
     });
 
     renderAll();
     bindEvents();
     updateClock();
-    window.setInterval(updateClock, 15000);
+    setInterval(updateClock, 15000);
     tryConnectPythonBackend();
   }
 
