@@ -1,7 +1,8 @@
+
 /**
  * FocusRoom Ambient Audio Engine
- * Pure Web Audio API synthesizer — generates soothing ambient soundscapes
- * locally in the browser with zero external audio files or broken URLs.
+ * 12 locally generated ambient soundscapes.
+ * Uses Web Audio API — no external MP3 files required.
  */
 
 const SOUND_CHANNELS = [
@@ -11,6 +12,14 @@ const SOUND_CHANNELS = [
   { id: "lofi", name: "Lo-Fi Pad", emoji: "🎹", defaultVol: 0.3 },
   { id: "cafe", name: "Cafe Hum", emoji: "☕", defaultVol: 0.32 },
   { id: "wind", name: "Night Breeze", emoji: "🍃", defaultVol: 0.28 },
+
+  // New sounds
+  { id: "ocean", name: "Ocean Waves", emoji: "🌊", defaultVol: 0.32 },
+  { id: "stream", name: "Flowing Stream", emoji: "💧", defaultVol: 0.3 },
+  { id: "birds", name: "Morning Birds", emoji: "🐦", defaultVol: 0.22 },
+  { id: "train", name: "Distant Train", emoji: "🚆", defaultVol: 0.24 },
+  { id: "typing", name: "Soft Typing", emoji: "⌨️", defaultVol: 0.18 },
+  { id: "thunder", name: "Distant Thunder", emoji: "⛈️", defaultVol: 0.3 }
 ];
 
 class AmbientAudioEngine {
@@ -23,7 +32,6 @@ class AmbientAudioEngine {
     this.crackleBuffer = null;
   }
 
-  /** Lazily initialize AudioContext on first user interaction. */
   _ensureContext() {
     if (this.ctx) {
       if (this.ctx.state === "suspended") {
@@ -36,229 +44,389 @@ class AmbientAudioEngine {
     if (!AudioCtx) return false;
 
     this.ctx = new AudioCtx();
+
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.value = this.muted ? 0 : 1;
     this.masterGain.connect(this.ctx.destination);
 
-    this.noiseBuffer = this._createPinkNoiseBuffer(4);
-    this.crackleBuffer = this._createCrackleBuffer(4);
+    this.noiseBuffer = this._createNoiseBuffer(6);
+    this.crackleBuffer = this._createCrackleBuffer(6);
+
     return true;
   }
 
-  /** Create a 4-second looping pink-ish noise buffer. */
-  _createPinkNoiseBuffer(seconds) {
+  _createNoiseBuffer(seconds) {
     const length = this.ctx.sampleRate * seconds;
-    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+    const buffer = this.ctx.createBuffer(
+      1,
+      length,
+      this.ctx.sampleRate
+    );
+
     const data = buffer.getChannelData(0);
-    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+
+    let b0 = 0, b1 = 0, b2 = 0;
+    let b3 = 0, b4 = 0, b5 = 0, b6 = 0;
 
     for (let i = 0; i < length; i++) {
       const white = Math.random() * 2 - 1;
+
       b0 = 0.99886 * b0 + white * 0.0555179;
       b1 = 0.99332 * b1 + white * 0.0750759;
-      b2 = 0.96900 * b2 + white * 0.1538520;
+      b2 = 0.96900 * b2 + white * 0.153852;
       b3 = 0.86650 * b3 + white * 0.3104856;
       b4 = 0.55000 * b4 + white * 0.5329522;
-      b5 = -0.7616 * b5 - white * 0.0168980;
-      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.06;
+      b5 = -0.7616 * b5 - white * 0.016898;
+
+      data[i] = (
+        b0 + b1 + b2 + b3 + b4 + b5 +
+        b6 + white * 0.5362
+      ) * 0.06;
+
       b6 = white * 0.115926;
     }
+
     return buffer;
   }
 
-  /** Create a gentle sparse crackle buffer for fireplace ambience. */
   _createCrackleBuffer(seconds) {
     const length = this.ctx.sampleRate * seconds;
-    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+    const buffer = this.ctx.createBuffer(
+      1,
+      length,
+      this.ctx.sampleRate
+    );
+
     const data = buffer.getChannelData(0);
 
     for (let i = 0; i < length; i++) {
       if (Math.random() < 0.0014) {
         data[i] = (Math.random() * 2 - 1) * 0.55;
       } else {
-        data[i] = (i > 0 ? data[i - 1] * 0.82 : 0);
+        data[i] = i > 0 ? data[i - 1] * 0.82 : 0;
       }
     }
+
     return buffer;
   }
 
-  /** Build the Web Audio node graph for a specific sound channel. */
   _startChannelNodes(id, volume) {
     if (!this._ensureContext()) return;
     if (this.channels[id]) return;
 
-    const now = this.ctx.currentTime;
-    const channelGain = this.ctx.createGain();
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    const channelGain = ctx.createGain();
+
     channelGain.gain.setValueAtTime(0.0001, now);
-    channelGain.gain.linearRampToValueAtTime(Math.max(0.0001, volume), now + 0.25);
+    channelGain.gain.linearRampToValueAtTime(
+      Math.max(0.0001, volume),
+      now + 0.25
+    );
+
     channelGain.connect(this.masterGain);
 
     const stoppables = [];
 
-    if (id === "rain") {
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
+    const makeNoise = (buffer = this.noiseBuffer) => {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
       src.loop = true;
+      stoppables.push(src);
+      return src;
+    };
 
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.value = 1150;
-      filter.Q.value = 0.55;
+    const makeFilter = (type, frequency, q = 0.7) => {
+      const filter = ctx.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = frequency;
+      filter.Q.value = q;
+      return filter;
+    };
 
-      const gainTrim = this.ctx.createGain();
-      gainTrim.gain.value = 0.85;
+    const makeOscillator = (frequency, type = "sine") => {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = frequency;
+      stoppables.push(osc);
+      return osc;
+    };
+
+    const makeGain = (value) => {
+      const gain = ctx.createGain();
+      gain.gain.value = value;
+      return gain;
+    };
+
+    // 1. SOFT RAIN
+    if (id === "rain") {
+      const src = makeNoise();
+      const filter = makeFilter("bandpass", 1150, 0.55);
+      const trim = makeGain(0.85);
 
       src.connect(filter);
-      filter.connect(gainTrim);
-      gainTrim.connect(channelGain);
+      filter.connect(trim);
+      trim.connect(channelGain);
+
       src.start();
-      stoppables.push(src);
-    } else if (id === "brown") {
-      // Smooth brown-filtered noise for deep concentration
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      src.loop = true;
+    }
 
-      const lowpass = this.ctx.createBiquadFilter();
-      lowpass.type = "lowpass";
-      lowpass.frequency.value = 230;
-      lowpass.Q.value = 0.7;
+    // 2. BROWN NOISE
+    else if (id === "brown") {
+      const src = makeNoise();
+      const filter = makeFilter("lowpass", 230);
+      const boost = makeGain(1.8);
 
-      const boost = this.ctx.createGain();
-      boost.gain.value = 1.8;
-
-      src.connect(lowpass);
-      lowpass.connect(boost);
+      src.connect(filter);
+      filter.connect(boost);
       boost.connect(channelGain);
+
       src.start();
-      stoppables.push(src);
-    } else if (id === "fire") {
-      const rumble = this.ctx.createBufferSource();
-      rumble.buffer = this.noiseBuffer;
-      rumble.loop = true;
+    }
 
-      const low = this.ctx.createBiquadFilter();
-      low.type = "lowpass";
-      low.frequency.value = 180;
+    // 3. FIREPLACE
+    else if (id === "fire") {
+      const rumble = makeNoise();
+      const crackle = makeNoise(this.crackleBuffer);
 
-      const crackle = this.ctx.createBufferSource();
-      crackle.buffer = this.crackleBuffer;
-      crackle.loop = true;
-
-      const high = this.ctx.createBiquadFilter();
-      high.type = "bandpass";
-      high.frequency.value = 2400;
-      high.Q.value = 1.1;
-
-      const crackleGain = this.ctx.createGain();
-      crackleGain.gain.value = 0.55;
+      const low = makeFilter("lowpass", 180);
+      const high = makeFilter("bandpass", 2400, 1.1);
+      const crackleGain = makeGain(0.55);
 
       rumble.connect(low);
       low.connect(channelGain);
+
       crackle.connect(high);
       high.connect(crackleGain);
       crackleGain.connect(channelGain);
 
       rumble.start();
       crackle.start();
-      stoppables.push(rumble, crackle);
-    } else if (id === "lofi") {
-      // Soft Cmaj9 ambient pad with slow low-pass sweep
-      const freqs = [261.63, 329.63, 392.0, 493.88];
-      const padFilter = this.ctx.createBiquadFilter();
-      padFilter.type = "lowpass";
-      padFilter.frequency.value = 460;
+    }
 
-      const padGain = this.ctx.createGain();
-      padGain.gain.value = 0.08;
+    // 4. LO-FI PAD
+    else if (id === "lofi") {
+      const frequencies = [261.63, 329.63, 392, 493.88];
 
-      const lfo = this.ctx.createOscillator();
-      const lfoGain = this.ctx.createGain();
-      lfo.frequency.value = 0.14;
-      lfoGain.gain.value = 160;
+      const filter = makeFilter("lowpass", 460);
+      const padGain = makeGain(0.08);
+
+      const lfo = makeOscillator(0.14);
+      const lfoGain = makeGain(160);
+
       lfo.connect(lfoGain);
-      lfoGain.connect(padFilter.frequency);
+      lfoGain.connect(filter.frequency);
       lfo.start();
-      stoppables.push(lfo);
 
-      freqs.forEach((hz, idx) => {
-        const osc = this.ctx.createOscillator();
-        osc.type = idx % 2 === 0 ? "triangle" : "sine";
-        osc.frequency.value = hz;
-        osc.detune.value = (idx - 1.5) * 4;
-        osc.connect(padFilter);
+      frequencies.forEach((hz, index) => {
+        const osc = makeOscillator(
+          hz,
+          index % 2 === 0 ? "triangle" : "sine"
+        );
+
+        osc.detune.value = (index - 1.5) * 4;
+        osc.connect(filter);
         osc.start();
-        stoppables.push(osc);
       });
 
-      padFilter.connect(padGain);
+      filter.connect(padGain);
       padGain.connect(channelGain);
-    } else if (id === "cafe") {
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      src.loop = true;
+    }
 
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.value = 460;
-      filter.Q.value = 0.65;
+    // 5. CAFE HUM
+    else if (id === "cafe") {
+      const src = makeNoise();
+      const filter = makeFilter("bandpass", 460, 0.65);
 
-      const mod = this.ctx.createOscillator();
-      const modGain = this.ctx.createGain();
-      mod.frequency.value = 0.35;
-      modGain.gain.value = 0.18;
-
-      const baseGain = this.ctx.createGain();
-      baseGain.gain.value = 0.85;
+      const mod = makeOscillator(0.35);
+      const modGain = makeGain(0.18);
+      const baseGain = makeGain(0.85);
 
       mod.connect(modGain);
       modGain.connect(baseGain.gain);
+
       src.connect(filter);
       filter.connect(baseGain);
       baseGain.connect(channelGain);
 
       src.start();
       mod.start();
-      stoppables.push(src, mod);
-    } else if (id === "wind") {
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      src.loop = true;
+    }
 
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.value = 600;
-      filter.Q.value = 1.4;
+    // 6. NIGHT BREEZE
+    else if (id === "wind") {
+      const src = makeNoise();
+      const filter = makeFilter("bandpass", 600, 1.4);
 
-      const lfo = this.ctx.createOscillator();
-      const lfoGain = this.ctx.createGain();
-      lfo.frequency.value = 0.16;
-      lfoGain.gain.value = 220;
+      const lfo = makeOscillator(0.16);
+      const lfoGain = makeGain(220);
 
       lfo.connect(lfoGain);
       lfoGain.connect(filter.frequency);
+
       src.connect(filter);
       filter.connect(channelGain);
 
       src.start();
       lfo.start();
-      stoppables.push(src, lfo);
     }
 
-    this.channels[id] = { gain: channelGain, stoppables };
+    // 7. OCEAN WAVES
+    else if (id === "ocean") {
+      const src = makeNoise();
+      const filter = makeFilter("lowpass", 520);
+
+      const swell = makeOscillator(0.075);
+      const swellGain = makeGain(0.42);
+      const surfGain = makeGain(0.62);
+
+      swell.connect(swellGain);
+      swellGain.connect(surfGain.gain);
+
+      src.connect(filter);
+      filter.connect(surfGain);
+      surfGain.connect(channelGain);
+
+      src.start();
+      swell.start();
+    }
+
+    // 8. FLOWING STREAM
+    else if (id === "stream") {
+      const src = makeNoise();
+      const filter = makeFilter("bandpass", 1750, 0.42);
+
+      const shimmer = makeOscillator(0.23);
+      const shimmerGain = makeGain(520);
+
+      shimmer.connect(shimmerGain);
+      shimmerGain.connect(filter.frequency);
+
+      src.connect(filter);
+      filter.connect(channelGain);
+
+      src.start();
+      shimmer.start();
+    }
+
+    // 9. MORNING BIRDS
+    else if (id === "birds") {
+      const bed = makeNoise();
+      const bedFilter = makeFilter("lowpass", 420);
+
+      bed.connect(bedFilter);
+      bedFilter.connect(channelGain);
+      bed.start();
+
+      [1760, 2093, 1568].forEach((hz, index) => {
+        const osc = makeOscillator(hz);
+        const tone = makeGain(0.018);
+
+        const lfo = makeOscillator(
+          0.11 + index * 0.035
+        );
+
+        const lfoGain = makeGain(90);
+
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        osc.connect(tone);
+        tone.connect(channelGain);
+
+        osc.start();
+        lfo.start();
+      });
+    }
+
+    // 10. DISTANT TRAIN
+    else if (id === "train") {
+      const src = makeNoise();
+      const low = makeFilter("lowpass", 145);
+
+      const pulse = makeOscillator(2.1);
+      const pulseGain = makeGain(0.2);
+      const rumbleGain = makeGain(0.8);
+
+      pulse.connect(pulseGain);
+      pulseGain.connect(rumbleGain.gain);
+
+      src.connect(low);
+      low.connect(rumbleGain);
+      rumbleGain.connect(channelGain);
+
+      src.start();
+      pulse.start();
+    }
+
+    // 11. SOFT TYPING
+    else if (id === "typing") {
+      const src = makeNoise(this.crackleBuffer);
+      const filter = makeFilter("lowpass", 1350);
+      const trim = makeGain(0.28);
+
+      src.connect(filter);
+      filter.connect(trim);
+      trim.connect(channelGain);
+
+      src.start();
+    }
+
+    // 12. DISTANT THUNDER
+    else if (id === "thunder") {
+      const rumble = makeNoise();
+      const low = makeFilter("lowpass", 95);
+
+      const lfo = makeOscillator(0.045);
+      const depth = makeGain(0.32);
+
+      lfo.connect(depth);
+      depth.connect(low.frequency);
+
+      const rain = makeNoise();
+      const high = makeFilter("highpass", 850);
+      const rainGain = makeGain(0.16);
+
+      rumble.connect(low);
+      low.connect(channelGain);
+
+      rain.connect(high);
+      high.connect(rainGain);
+      rainGain.connect(channelGain);
+
+      rumble.start();
+      rain.start();
+      lfo.start();
+    }
+
+    this.channels[id] = {
+      gain: channelGain,
+      stoppables
+    };
   }
 
-  /** Cleanly fade out and stop a sound channel. */
   _stopChannelNodes(id) {
-    const ch = this.channels[id];
-    if (!ch || !this.ctx) return;
+    const channel = this.channels[id];
+
+    if (!channel || !this.ctx) return;
 
     const now = this.ctx.currentTime;
-    ch.gain.gain.cancelScheduledValues(now);
-    ch.gain.gain.setValueAtTime(Math.max(0.0001, ch.gain.gain.value), now);
-    ch.gain.gain.linearRampToValueAtTime(0.0001, now + 0.18);
 
-    const nodes = ch.stoppables;
+    channel.gain.gain.cancelScheduledValues(now);
+
+    channel.gain.gain.setValueAtTime(
+      Math.max(0.0001, channel.gain.gain.value),
+      now
+    );
+
+    channel.gain.gain.linearRampToValueAtTime(
+      0.0001,
+      now + 0.18
+    );
+
+    const nodes = channel.stoppables;
+
     delete this.channels[id];
 
     window.setTimeout(() => {
@@ -267,13 +435,12 @@ class AmbientAudioEngine {
           node.stop();
           node.disconnect();
         } catch (_) {
-          // Node may already be stopped
+          // Already stopped
         }
       });
     }, 220);
   }
 
-  /** Set active state and volume for a channel. */
   setChannel(id, active, volume) {
     if (!active || volume <= 0) {
       this._stopChannelNodes(id);
@@ -284,28 +451,37 @@ class AmbientAudioEngine {
       this._startChannelNodes(id, volume);
     } else if (this.ctx) {
       const now = this.ctx.currentTime;
-      this.channels[id].gain.gain.setTargetAtTime(volume, now, 0.06);
+
+      this.channels[id].gain.gain.setTargetAtTime(
+        volume,
+        now,
+        0.06
+      );
     }
   }
 
-  /** Toggle global mute without destroying active channels. */
   setMuted(muted) {
     this.muted = Boolean(muted);
+
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1, this.ctx.currentTime, 0.05);
+      this.masterGain.gain.setTargetAtTime(
+        this.muted ? 0 : 1,
+        this.ctx.currentTime,
+        0.05
+      );
     }
   }
 
-  /** Play a gentle two-tone chime when a Pomodoro phase finishes. */
   playCompletionChime() {
     if (this.muted) return;
     if (!this._ensureContext()) return;
 
-    const notes = [523.25, 659.25]; // C5 -> E5
+    const notes = [523.25, 659.25];
     const now = this.ctx.currentTime;
 
-    notes.forEach((freq, idx) => {
-      const start = now + idx * 0.18;
+    notes.forEach((freq, index) => {
+      const start = now + index * 0.18;
+
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
 
@@ -313,8 +489,15 @@ class AmbientAudioEngine {
       osc.frequency.setValueAtTime(freq, start);
 
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(0.18, start + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.1);
+      gain.gain.linearRampToValueAtTime(
+        0.18,
+        start + 0.03
+      );
+
+      gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        start + 1.1
+      );
 
       osc.connect(gain);
       gain.connect(this.masterGain);
