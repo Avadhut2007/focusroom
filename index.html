@@ -1,17 +1,18 @@
+
 <!DOCTYPE html>
 <html lang="en" data-theme="midnight">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FocusRoom — Deep Work &amp; Study Space</title>
-  <meta name="description" content="An aesthetic study workspace with a drift-free Pomodoro timer, Web Audio ambient sound mixer, and session task tracker." />
+  <meta name="description" content="An aesthetic study workspace with a Pomodoro timer, 12 ambient soundscapes, customizable sound mixes, and a session task tracker." />
 
-  <!-- Fonts: Plus Jakarta Sans (UI) + JetBrains Mono (Timer/Metrics) -->
+  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS Play CDN (paired with custom CSS theme variables in styles.css) -->
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -28,11 +29,15 @@
 
   <link rel="stylesheet" href="css/styles.css" />
 </head>
+
 <body class="font-sans antialiased">
-  <!-- App Shell -->
+
+  <!-- APP SHELL -->
   <div class="app-shell">
-    <!-- Top Navigation -->
+
+    <!-- TOP NAVIGATION -->
     <header class="topbar">
+
       <div class="brand">
         <div class="brand-logo" aria-hidden="true">
           <svg viewBox="0 0 32 32" fill="none" class="w-5 h-5">
@@ -40,6 +45,7 @@
             <circle cx="16" cy="16" r="4.5" fill="currentColor" />
           </svg>
         </div>
+
         <div>
           <span class="brand-name">FocusRoom</span>
           <span class="brand-badge" id="syncBadge" title="Storage status">Local</span>
@@ -47,7 +53,8 @@
       </div>
 
       <div class="topbar-actions">
-        <!-- Theme Selector -->
+
+        <!-- THEME SELECTOR -->
         <div class="theme-pills" role="group" aria-label="Choose workspace theme">
           <button type="button" class="theme-dot is-active" data-theme-btn="midnight" title="Midnight Theme" aria-label="Midnight Theme"></button>
           <button type="button" class="theme-dot" data-theme-btn="matcha" title="Matcha Theme" aria-label="Matcha Theme"></button>
@@ -55,80 +62,106 @@
           <button type="button" class="theme-dot" data-theme-btn="paper" title="Paper Light Theme" aria-label="Paper Light Theme"></button>
         </div>
 
-        <!-- Master Sound Mute -->
+        <!-- MASTER SOUND MUTE -->
         <button type="button" id="muteAllBtn" class="icon-btn" title="Mute / Unmute all sounds (M)" aria-label="Toggle sound mute">
+
           <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
           </svg>
+
           <svg id="soundOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 hidden">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
           </svg>
+
         </button>
 
-        <!-- Fullscreen / Zen Mode -->
+        <!-- ZEN MODE -->
         <button type="button" id="zenBtn" class="icon-btn" title="Toggle Fullscreen Zen Mode" aria-label="Toggle fullscreen mode">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3" />
           </svg>
         </button>
 
-        <!-- About / How It Works Modal Trigger -->
+        <!-- ABOUT -->
         <button type="button" id="aboutBtn" class="pill-btn">
           <span>How It Works</span>
         </button>
+
       </div>
     </header>
 
-    <!-- Main Workspace Grid -->
+    <!-- MAIN WORKSPACE -->
     <main class="workspace-grid">
-      <!-- LEFT COLUMN: Timer & Daily Stats -->
+
+      <!-- LEFT COLUMN: TIMER AND STATS -->
       <section class="panel timer-card" aria-label="Pomodoro Timer">
-        <!-- Mode Switcher -->
+
+        <!-- MODE SWITCHER -->
         <div class="mode-tabs" role="tablist" aria-label="Timer Modes">
-          <button type="button" class="mode-tab is-active" data-mode="focus" role="tab" aria-selected="true">Focus</button>
-          <button type="button" class="mode-tab" data-mode="short" role="tab" aria-selected="false">Short Break</button>
-          <button type="button" class="mode-tab" data-mode="long" role="tab" aria-selected="false">Long Break</button>
+
+          <button type="button" class="mode-tab is-active" data-mode="focus" role="tab" aria-selected="true">
+            Focus
+          </button>
+
+          <button type="button" class="mode-tab" data-mode="short" role="tab" aria-selected="false">
+            Short Break
+          </button>
+
+          <button type="button" class="mode-tab" data-mode="long" role="tab" aria-selected="false">
+            Long Break
+          </button>
+
           <button type="button" class="mode-tab-settings" id="toggleSettingsBtn" title="Customize timer durations" aria-label="Timer duration settings">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
             </svg>
           </button>
+
         </div>
 
-        <!-- Inline Duration Customizer (Collapsible) -->
+        <!-- TIMER SETTINGS -->
         <form id="durationPanel" class="duration-panel hidden" aria-label="Custom Timer Durations">
+
           <div class="duration-field">
             <label for="focusMinInput">Focus (m)</label>
             <input type="number" id="focusMinInput" min="1" max="120" value="25" />
           </div>
+
           <div class="duration-field">
             <label for="shortMinInput">Short (m)</label>
             <input type="number" id="shortMinInput" min="1" max="45" value="5" />
           </div>
+
           <div class="duration-field">
             <label for="longMinInput">Long (m)</label>
             <input type="number" id="longMinInput" min="1" max="60" value="15" />
           </div>
+
           <button type="submit" class="btn-apply">Save</button>
+
         </form>
 
-        <!-- Circular SVG Ring & Countdown -->
+        <!-- TIMER RING -->
         <div class="timer-ring-wrap">
+
           <svg class="timer-ring" viewBox="0 0 260 260" aria-hidden="true">
             <circle class="ring-track" cx="130" cy="130" r="114" />
             <circle class="ring-progress" id="ringProgress" cx="130" cy="130" r="114" />
           </svg>
+
           <div class="timer-center">
             <span class="timer-status-pill" id="timerStatusLabel">Ready to focus</span>
             <div class="timer-digits font-mono" id="timerDisplay" aria-live="off">25:00</div>
             <p class="active-task-caption" id="activeTaskCaption">Select a task to pin it here</p>
           </div>
+
         </div>
 
-        <!-- Timer Controls -->
+        <!-- TIMER CONTROLS -->
         <div class="timer-controls">
+
           <button type="button" id="resetTimerBtn" class="control-secondary" title="Reset Timer (R)" aria-label="Reset timer">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8" />
@@ -137,12 +170,15 @@
           </button>
 
           <button type="button" id="startPauseBtn" class="control-primary">
+
             <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
               <path d="M8 5.14v14l11-7-11-7z" />
             </svg>
+
             <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5 hidden">
               <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
             </svg>
+
             <span id="startPauseText">Start Focus</span>
           </button>
 
@@ -151,63 +187,77 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M5 4l10 8-10 8V4zM19 5v14" />
             </svg>
           </button>
+
         </div>
 
-        <!-- Keyboard Shortcut Hints -->
+        <!-- KEYBOARD SHORTCUTS -->
         <p class="shortcut-hints">
           <span><kbd>Space</kbd> Start/Pause</span>
           <span><kbd>R</kbd> Reset</span>
           <span><kbd>M</kbd> Mute</span>
         </p>
 
-        <!-- Daily Progress & Stats -->
+        <!-- DAILY STATS -->
         <div class="stats-strip">
+
           <div class="stat-box">
             <span class="stat-label">Today</span>
             <span class="stat-value font-mono" id="todaySessionsStat">0</span>
             <span class="stat-sub">sessions</span>
           </div>
+
           <div class="stat-box">
             <span class="stat-label">Deep Work</span>
             <span class="stat-value font-mono" id="todayMinutesStat">0m</span>
             <span class="stat-sub">focused</span>
           </div>
+
           <div class="stat-box">
             <span class="stat-label">Streak</span>
             <span class="stat-value font-mono" id="streakStat">0d</span>
             <span class="stat-sub">active</span>
           </div>
+
         </div>
 
-        <!-- Daily Goal Bar -->
+        <!-- DAILY GOAL -->
         <div class="goal-wrap">
+
           <div class="goal-header">
             <span>Daily Goal</span>
             <span class="font-mono" id="goalLabel">0 / 4 sessions</span>
           </div>
+
           <div class="goal-track">
             <div class="goal-fill" id="goalFill" style="width: 0%"></div>
           </div>
+
         </div>
+
       </section>
 
-      <!-- RIGHT COLUMN: Ambient Sound Mixer & Task Queue -->
-      <!-- RIGHT COLUMN: Session Tasks (Priority) & Ambient Sound Mixer -->
+      <!-- RIGHT COLUMN -->
       <div class="side-column">
-        <!-- Session Tasks Card -->
+
+        <!-- SESSION TASKS -->
         <section class="panel tasks-card" aria-label="Session Tasks">
+
           <div class="card-header tasks-header">
+
             <div>
               <h2 class="card-title">Session Tasks</h2>
               <p class="card-subtitle">Click a task title to pin it to your focus timer</p>
             </div>
+
             <div class="tasks-meta">
               <span id="taskCountLabel" class="task-count font-mono">0 open</span>
               <button type="button" id="clearDoneBtn" class="text-btn hidden">Clear done</button>
             </div>
+
           </div>
 
           <form id="taskForm" class="task-form">
+
             <input
               type="text"
               id="taskInput"
@@ -216,7 +266,9 @@
               maxlength="90"
               autocomplete="off"
             />
+
             <button type="submit" class="btn-add-task">Add</button>
+
           </form>
 
           <ul id="taskList" class="task-list">
@@ -226,81 +278,160 @@
           <p id="taskEmptyState" class="empty-state">
             No tasks yet. Add one above and stay locked in!
           </p>
+
         </section>
 
-        <!-- Ambient Sound Mixer Card -->
+        <!-- AMBIENT SOUND MIXER -->
         <section class="panel panel-quiet mixer-card" aria-label="Ambient Sound Mixer">
+
           <div class="card-header">
+
             <div>
               <h2 class="card-title">Ambient Soundscape</h2>
               <p class="card-subtitle">Real-time Web Audio synthesizer — layer sounds freely</p>
             </div>
+
+            <!-- SOUND PRESETS -->
             <div class="preset-row" role="group" aria-label="Sound Mix Presets">
-              <button type="button" class="preset-chip" data-preset="rainy">Rainy Study</button>
-              <button type="button" class="preset-chip" data-preset="cozy">Cozy Cabin</button>
-              <button type="button" class="preset-chip" data-preset="deep">Deep Brown</button>
-              <button type="button" class="preset-chip" data-preset="clear">Silence</button>
+
+              <button type="button" class="preset-chip" data-preset="rainy">
+                Rainy Study
+              </button>
+
+              <button type="button" class="preset-chip" data-preset="cozy">
+                Cozy Cabin
+              </button>
+
+              <button type="button" class="preset-chip" data-preset="deep">
+                Deep Brown
+              </button>
+
+              <button type="button" class="preset-chip" data-preset="ocean">
+                Ocean Focus
+              </button>
+
+              <button type="button" class="preset-chip" data-preset="forest">
+                Forest Morning
+              </button>
+
+              <button type="button" class="preset-chip" data-preset="journey">
+                Night Journey
+              </button>
+
+              <button type="button" class="preset-chip" data-preset="coding">
+                Coding Cafe
+              </button>
+
+              <button type="button" class="preset-chip" data-preset="storm">
+                Thunderstorm
+              </button>
+
+              <button type="button" class="preset-chip" data-preset="creative">
+                Creative Flow
+              </button>
+
+              <button type="button" class="preset-chip" data-preset="clear">
+                Silence
+              </button>
+
             </div>
+
           </div>
 
+          <!-- SOUND CHANNELS GENERATED BY JAVASCRIPT -->
           <div class="sound-grid" id="soundGrid">
-            <!-- Sound channels rendered cleanly by js/app.js -->
+            <!-- All 12 sound channels are rendered by js/app.js -->
           </div>
+
         </section>
+
       </div>
+
     </main>
 
-    <!-- Footer -->
+    <!-- FOOTER -->
     <footer class="app-footer">
       <p>
         By - <strong>Avadhut</strong> &bull;
         <span id="liveClock" class="font-mono">00:00</span>
       </p>
     </footer>
+
   </div>
 
-  <!-- Toast Notification -->
+  <!-- TOAST NOTIFICATION -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- How It Works / Architecture Modal -->
+  <!-- HOW IT WORKS MODAL -->
   <div id="aboutModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle">
+
     <div class="modal-card panel">
+
       <div class="modal-head">
+
         <div>
           <span class="modal-tag">Architecture Overview</span>
           <h2 id="aboutModalTitle" class="modal-title">How FocusRoom Works</h2>
         </div>
+
         <button type="button" id="closeAboutBtn" class="icon-btn" aria-label="Close modal">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
+
       </div>
 
       <div class="modal-body">
+
         <div class="arch-grid">
+
           <div class="arch-item">
             <h3>1. Drift-Free Pomodoro Engine</h3>
-            <p>Uses <code>Date.now()</code> target timestamps instead of counting interval ticks, so the timer never drifts even if the browser tab runs in the background. Progress animates via SVG <code>stroke-dashoffset</code>.</p>
+            <p>
+              Uses <code>Date.now()</code> target timestamps instead of counting interval ticks, so the timer stays accurate even if the browser tab runs in the background. Progress animates using SVG <code>stroke-dashoffset</code>.
+            </p>
           </div>
+
           <div class="arch-item">
-            <h3>2. Zero-MP3 Web Audio Synthesizer</h3>
-            <p>All 6 ambient soundscapes (Rain, Brown Noise, Fireplace, Lo-Fi Pad, Cafe Hum, Night Breeze) are generated live using Web Audio API noise buffers, Biquad filters, and oscillators—no broken audio links.</p>
+            <h3>2. 12 Ambient Soundscapes</h3>
+            <p>
+              Soft Rain, Brown Noise, Fireplace, Lo-Fi Pad, Cafe Hum, Night Breeze, Ocean Waves, Flowing Stream, Morning Birds, Distant Train, Soft Typing, and Distant Thunder. Sounds are generated using the Web Audio API.
+            </p>
           </div>
+
           <div class="arch-item">
-            <h3>3. Dual Persistence (JS + Python)</h3>
-            <p>State saves immediately to browser <code>localStorage</code> and syncs via JSON REST API (<code>GET/POST /api/state</code>) to Python's <code>server.py</code> when hosted locally.</p>
+            <h3>3. Custom Sound Mixing</h3>
+            <p>
+              Layer ambient sounds, control individual volumes, and choose from 10 curated sound presets including Rainy Study, Ocean Focus, Forest Morning, Coding Cafe, and Thunderstorm.
+            </p>
           </div>
+
           <div class="arch-item">
-            <h3>4. Theme Tokens &amp; Accessibility</h3>
-            <p>Powered by CSS Custom Properties + Tailwind utility styling, full keyboard shortcuts (<code>Space</code>, <code>R</code>, <code>M</code>), and 4 high-contrast curated themes.</p>
+            <h3>4. Dual Persistence (JS + Python)</h3>
+            <p>
+              State saves to browser <code>localStorage</code> and can sync through the JSON REST API (<code>GET/POST /api/state</code>) to Python's <code>server.py</code> when hosted locally.
+            </p>
           </div>
+
+          <div class="arch-item">
+            <h3>5. Theme Tokens &amp; Accessibility</h3>
+            <p>
+              Powered by CSS Custom Properties and Tailwind utility styling, keyboard shortcuts (<code>Space</code>, <code>R</code>, <code>M</code>), and four curated themes.
+            </p>
+          </div>
+
         </div>
+
       </div>
+
     </div>
+
   </div>
 
+  <!-- JAVASCRIPT -->
   <script src="js/audio.js"></script>
   <script src="js/app.js"></script>
+
 </body>
 </html>
