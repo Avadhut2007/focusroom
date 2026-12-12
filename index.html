@@ -192,35 +192,19 @@
       </section>
 
       <!-- RIGHT COLUMN: Ambient Sound Mixer & Task Queue -->
+      <!-- RIGHT COLUMN: Session Tasks (Priority) & Ambient Sound Mixer -->
       <div class="side-column">
-        <!-- Ambient Sound Mixer Card -->
-        <section class="panel panel-quiet mixer-card" aria-label="Ambient Sound Mixer">
-          <div class="card-header">
-            <div>
-              <h2 class="card-title">Ambient Soundscape</h2>
-              <p class="card-subtitle">Real-time Web Audio synthesizer — layer sounds freely</p>
-            </div>
-            <div class="preset-row" role="group" aria-label="Sound Mix Presets">
-              <button type="button" class="preset-chip" data-preset="rainy">Rainy Study</button>
-              <button type="button" class="preset-chip" data-preset="cozy">Cozy Cabin</button>
-              <button type="button" class="preset-chip" data-preset="deep">Deep Brown</button>
-              <button type="button" class="preset-chip" data-preset="clear">Silence</button>
-            </div>
-          </div>
-
-          <div class="sound-grid" id="soundGrid">
-            <!-- Sound channels rendered cleanly by js/app.js -->
-          </div>
-        </section>
-
         <!-- Session Tasks Card -->
-        <section class="panel panel-quiet tasks-card" aria-label="Session Tasks">
+        <section class="panel tasks-card" aria-label="Session Tasks">
           <div class="card-header tasks-header">
             <div>
               <h2 class="card-title">Session Tasks</h2>
               <p class="card-subtitle">Click a task title to pin it to your focus timer</p>
             </div>
-            <button type="button" id="clearDoneBtn" class="text-btn hidden">Clear done</button>
+            <div class="tasks-meta">
+              <span id="taskCountLabel" class="task-count font-mono">0 open</span>
+              <button type="button" id="clearDoneBtn" class="text-btn hidden">Clear done</button>
+            </div>
           </div>
 
           <form id="taskForm" class="task-form">
@@ -243,13 +227,33 @@
             No tasks yet. Add one above and stay locked in!
           </p>
         </section>
+
+        <!-- Ambient Sound Mixer Card -->
+        <section class="panel panel-quiet mixer-card" aria-label="Ambient Sound Mixer">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Ambient Soundscape</h2>
+              <p class="card-subtitle">Real-time Web Audio synthesizer — layer sounds freely</p>
+            </div>
+            <div class="preset-row" role="group" aria-label="Sound Mix Presets">
+              <button type="button" class="preset-chip" data-preset="rainy">Rainy Study</button>
+              <button type="button" class="preset-chip" data-preset="cozy">Cozy Cabin</button>
+              <button type="button" class="preset-chip" data-preset="deep">Deep Brown</button>
+              <button type="button" class="preset-chip" data-preset="clear">Silence</button>
+            </div>
+          </div>
+
+          <div class="sound-grid" id="soundGrid">
+            <!-- Sound channels rendered cleanly by js/app.js -->
+          </div>
+        </section>
       </div>
     </main>
 
     <!-- Footer -->
     <footer class="app-footer">
       <p>
-        By - <strong id="ownerName">Avadhut</strong> &bull;
+        By - <strong>Avadhut</strong> &bull;
         <span id="liveClock" class="font-mono">00:00</span>
       </p>
     </footer>
@@ -281,7 +285,7 @@
           </div>
           <div class="arch-item">
             <h3>2. Zero-MP3 Web Audio Synthesizer</h3>
-            <p>All 5 ambient soundscapes (Rain, Brown Noise, Fireplace, Cafe Hum, Lo-Fi Pad) are generated live using Web Audio API noise buffers, Biquad filters, and oscillators—no broken audio links.</p>
+            <p>All 6 ambient soundscapes (Rain, Brown Noise, Fireplace, Lo-Fi Pad, Cafe Hum, Night Breeze) are generated live using Web Audio API noise buffers, Biquad filters, and oscillators—no broken audio links.</p>
           </div>
           <div class="arch-item">
             <h3>3. Dual Persistence (JS + Python)</h3>
@@ -292,15 +296,6 @@
             <p>Powered by CSS Custom Properties + Tailwind utility styling, full keyboard shortcuts (<code>Space</code>, <code>R</code>, <code>M</code>), and 4 high-contrast curated themes.</p>
           </div>
         </div>
-
-        <!-- Quick Personalization Form inside About Modal -->
-        <form id="ownerForm" class="owner-form">
-          <label for="ownerInput">Personalize Footer Name:</label>
-          <div class="owner-form-row">
-            <input type="text" id="ownerInput" placeholder="Enter your name" maxlength="40" />
-            <button type="submit" class="btn-apply">Update Name</button>
-          </div>
-        </form>
       </div>
     </div>
   </div>

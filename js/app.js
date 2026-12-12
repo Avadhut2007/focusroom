@@ -52,7 +52,6 @@
 
     return {
       theme: "midnight",
-      ownerName: "Avadhut",
       durations: { focus: 25, short: 5, long: 15 },
       dailyGoal: 4,
       muted: false,
@@ -96,9 +95,6 @@
     aboutBtn: document.getElementById("aboutBtn"),
     aboutModal: document.getElementById("aboutModal"),
     closeAboutBtn: document.getElementById("closeAboutBtn"),
-    ownerForm: document.getElementById("ownerForm"),
-    ownerInput: document.getElementById("ownerInput"),
-    ownerName: document.getElementById("ownerName"),
     liveClock: document.getElementById("liveClock"),
     modeTabs: document.querySelectorAll("[data-mode]"),
     toggleSettingsBtn: document.getElementById("toggleSettingsBtn"),
@@ -127,6 +123,7 @@
     taskInput: document.getElementById("taskInput"),
     taskList: document.getElementById("taskList"),
     taskEmptyState: document.getElementById("taskEmptyState"),
+    taskCountLabel: document.getElementById("taskCountLabel"),
     clearDoneBtn: document.getElementById("clearDoneBtn"),
     toast: document.getElementById("toast"),
   };
@@ -147,10 +144,6 @@
       stats: { ...base.stats, ...(parsed.stats || {}) },
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
     };
-
-    if (!merged.ownerName || merged.ownerName === "Your Name") {
-      merged.ownerName = "Avadhut";
-    }
 
     // Roll over daily counters if a new calendar day started
     const today = getTodayKey();
@@ -256,11 +249,6 @@
     el.themeButtons.forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.themeBtn === themeName);
     });
-  }
-
-  function applyOwnerName() {
-    el.ownerName.textContent = state.ownerName || "Avadhut";
-    el.ownerInput.value = state.ownerName || "";
   }
 
   /* ------------------------------------------------------------------------
@@ -537,10 +525,16 @@
   function renderTasks() {
     el.taskList.innerHTML = "";
     const hasTasks = state.tasks.length > 0;
-    const hasDone = state.tasks.some((t) => t.done);
+    const doneCount = state.tasks.filter((t) => t.done).length;
+    const openCount = state.tasks.length - doneCount;
+    const hasDone = doneCount > 0;
 
     el.taskEmptyState.classList.toggle("hidden", hasTasks);
     el.clearDoneBtn.classList.toggle("hidden", !hasDone);
+    if (el.taskCountLabel) {
+      el.taskCountLabel.textContent =
+        hasDone ? `${openCount} open · ${doneCount} done` : `${openCount} open`;
+    }
 
     state.tasks.forEach((task) => {
       const isPinned = task.id === state.pinnedTaskId && !task.done;
@@ -651,16 +645,6 @@
       if (e.target === el.aboutModal) el.aboutModal.classList.add("hidden");
     });
 
-    // Footer Owner Personalization
-    el.ownerForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const val = el.ownerInput.value.trim();
-      state.ownerName = val || "Avadhut";
-      applyOwnerName();
-      saveState();
-      showToast("Footer name updated");
-    });
-
     // Mode tabs
     el.modeTabs.forEach((tab) => {
       tab.addEventListener("click", () => {
@@ -767,7 +751,6 @@
 
   function renderAll() {
     applyTheme(state.theme);
-    applyOwnerName();
     updateMuteUI();
     renderStats();
     renderSoundGrid();
